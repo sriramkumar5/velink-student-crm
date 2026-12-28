@@ -130,7 +130,7 @@ export default function AiAssistant() {
               </div>
             ))}
 
-            {messages.length === 1 && !loading && (
+            {!loading && messages[messages.length - 1]?.role === 'assistant' && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {SUGGESTED_QUESTIONS.map((q) => (
                   <button
