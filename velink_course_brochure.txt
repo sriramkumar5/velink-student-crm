@@ -1,0 +1,27 @@
+VELINK TRAINING INSTITUTE — OFFICIAL COURSE BROCHURE & ADMISSION GUIDE (2026)
+
+1. AVAILABLE COURSES & FEES
+- Full Stack Development (FSD): Fee ₹45,000 | Duration: 6 Months | Eligibility: Any degree or diploma with basic computer knowledge.
+- Python Full Stack: Fee ₹42,000 | Duration: 5 Months | Eligibility: Basic programming interest; freshers welcome.
+- Java Full Stack: Fee ₹46,000 | Duration: 6 Months | Eligibility: Any graduate; covers Core Java, Spring Boot, React, SQL.
+- Data Science & AI (DSAI): Fee ₹55,000 | Duration: 6 Months | Eligibility: Basic math/logic; covers Python, ML, Deep Learning, RAG.
+- UI/UX & Product Design: Fee ₹35,000 | Duration: 4 Months | Eligibility: Open to all; covers Figma, Design Systems, Prototyping.
+- Cloud & DevOps Engineering: Fee ₹48,000 | Duration: 5 Months | Eligibility: Basic Linux/networking; covers AWS, Docker, Kubernetes, CI/CD.
+
+2. BATCH SCHEDULES
+- Morning Batch: 9:30 AM – 12:30 PM (Monday to Friday)
+- Evening Batch: 6:00 PM – 8:30 PM (Monday to Friday)
+- Weekend Batch: 10:00 AM – 1:00 PM (Saturday & Sunday)
+
+3. ADMISSION & REGISTRATION PROCESS
+Step 1: Submit an enquiry via Phone, Website, or Walk-in.
+Step 2: Attend a free counselling session with our Counsellor to choose the right course and batch.
+Step 3: Pay the initial admission installment (UPI, Cash, Card, or Bank Transfer) to receive your unique Velink Student ID (e.g., VLK-2026-0001).
+
+4. PYTHON VS JAVA FULL STACK
+- Python Full Stack focuses on Python, FastAPI/Django, React, and is ideal for rapid web development and AI integration.
+- Java Full Stack focuses on Core Java, Spring Boot, Microservices, and React, and is ideal for enterprise backend systems.
+
+5. CONTACT & COUNSELLING
+- Counselling Hours: 9:00 AM – 7:00 PM (Monday to Saturday)
+- Support Email: admissions@velink.in

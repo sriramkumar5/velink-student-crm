@@ -1,0 +1,7 @@
+.env
+*.db
+chroma_db/
+knowledge_uploads/
+__pycache__/
+node_modules/
+dist/
