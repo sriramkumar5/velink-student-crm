@@ -109,16 +109,19 @@ async def generate_rag_answer(
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
         }
         last_err = ""
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            for model_name in [GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            for model_name in [GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-3.8-flash"]:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    answer = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-                    return answer, sources, "success"
-                last_err = resp.text
-                if resp.status_code not in (404, 429, 503):
-                    break
+                try:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        answer = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                        return answer, sources, "success"
+                    last_err = resp.text
+                    if resp.status_code not in (404, 429, 503):
+                        break
+                except httpx.TimeoutException as exc:
+                    last_err = f"Timeout on {model_name}: {exc}"
         raise HTTPException(status_code=503, detail=f"Gemini generation error: {last_err}")
 
     messages = [{"role": "system", "content": system_full}]
