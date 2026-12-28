@@ -1,4 +1,8 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const isLocal =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_BASE =
+  import.meta.env.VITE_API_URL || (isLocal ? '/api' : 'https://velink-crm-api.onrender.com/api');
 
 export function getToken() {
   return localStorage.getItem('velink_token');
