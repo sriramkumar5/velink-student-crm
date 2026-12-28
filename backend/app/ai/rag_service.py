@@ -96,7 +96,6 @@ async def generate_rag_answer(
     if AI_PROVIDER == "gemini":
         if not GEMINI_API_KEY:
             raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured in backend/.env.")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
         contents = []
         for msg in history:
             contents.append({
@@ -104,19 +103,23 @@ async def generate_rag_answer(
                 "parts": [{"text": msg["content"]}],
             })
         contents.append({"role": "user", "parts": [{"text": question}]})
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_full}]},
+            "contents": contents,
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
+        }
+        last_err = ""
         async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(
-                url,
-                json={
-                    "systemInstruction": {"parts": [{"text": system_full}]},
-                    "contents": contents,
-                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
-                },
-            )
-            if resp.status_code != 200:
-                raise HTTPException(status_code=503, detail=f"Gemini generation error: {resp.text}")
-            answer = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
-        return answer, sources, "success"
+            for model_name in [GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite"]:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
+                resp = await client.post(url, json=payload)
+                if resp.status_code == 200:
+                    answer = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                    return answer, sources, "success"
+                last_err = resp.text
+                if resp.status_code not in (404, 429, 503):
+                    break
+        raise HTTPException(status_code=503, detail=f"Gemini generation error: {last_err}")
 
     messages = [{"role": "system", "content": system_full}]
     for msg in history:
