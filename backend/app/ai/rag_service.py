@@ -1,10 +1,15 @@
 from typing import List, Dict, Tuple
+import httpx
 from openai import AsyncOpenAI
 from fastapi import HTTPException
 from .config import (
     OPENAI_API_KEY,
     OPENAI_MODEL,
     OPENAI_EMBEDDING_MODEL,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    GEMINI_EMBEDDING_MODEL,
+    AI_PROVIDER,
     AI_ENABLED,
     AI_TOP_K,
     AI_SIMILARITY_THRESHOLD,
@@ -28,13 +33,11 @@ STRICT RULES:
 """
 
 
-def _get_client() -> AsyncOpenAI:
-    if not AI_ENABLED:
-        raise HTTPException(status_code=503, detail="AI Assistant is currently disabled.")
+def _get_openai_client() -> AsyncOpenAI:
     if not OPENAI_API_KEY:
         raise HTTPException(
             status_code=503,
-            detail="OPENAI_API_KEY is not configured. Please set it in backend/.env to enable the AI Assistant.",
+            detail="OPENAI_API_KEY is not configured. Please set it in backend/.env.",
         )
     return AsyncOpenAI(api_key=OPENAI_API_KEY, timeout=30.0, max_retries=2)
 
@@ -42,7 +45,23 @@ def _get_client() -> AsyncOpenAI:
 async def generate_embeddings(texts: List[str]) -> List[List[float]]:
     if not texts:
         return []
-    client = _get_client()
+    if not AI_ENABLED:
+        raise HTTPException(status_code=503, detail="AI Assistant is currently disabled.")
+
+    if AI_PROVIDER == "gemini":
+        if not GEMINI_API_KEY:
+            raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured in backend/.env.")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_EMBEDDING_MODEL}:embedContent?key={GEMINI_API_KEY}"
+        embeddings = []
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for t in texts:
+                resp = await client.post(url, json={"content": {"parts": [{"text": t}]}})
+                if resp.status_code != 200:
+                    raise HTTPException(status_code=503, detail=f"Gemini embedding error: {resp.text}")
+                embeddings.append(resp.json()["embedding"]["values"])
+        return embeddings
+
+    client = _get_openai_client()
     resp = await client.embeddings.create(model=OPENAI_EMBEDDING_MODEL, input=texts)
     return [item.embedding for item in resp.data]
 
@@ -72,12 +91,39 @@ async def generate_rag_answer(
             sources.append({"document_name": doc_name, "page": page})
 
     context_text = "\n\n---\n\n".join(context_blocks)
-    messages = [{"role": "system", "content": f"{SYSTEM_PROMPT}\n\nVERIFIED KNOWLEDGE BASE CONTEXT:\n{context_text}"}]
+    system_full = f"{SYSTEM_PROMPT}\n\nVERIFIED KNOWLEDGE BASE CONTEXT:\n{context_text}"
+
+    if AI_PROVIDER == "gemini":
+        if not GEMINI_API_KEY:
+            raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured in backend/.env.")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+        contents = []
+        for msg in history:
+            contents.append({
+                "role": "user" if msg["role"] == "user" else "model",
+                "parts": [{"text": msg["content"]}],
+            })
+        contents.append({"role": "user", "parts": [{"text": question}]})
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                url,
+                json={
+                    "systemInstruction": {"parts": [{"text": system_full}]},
+                    "contents": contents,
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600},
+                },
+            )
+            if resp.status_code != 200:
+                raise HTTPException(status_code=503, detail=f"Gemini generation error: {resp.text}")
+            answer = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+        return answer, sources, "success"
+
+    messages = [{"role": "system", "content": system_full}]
     for msg in history:
         messages.append({"role": msg["role"], "content": msg["content"]})
     messages.append({"role": "user", "content": question})
 
-    client = _get_client()
+    client = _get_openai_client()
     completion = await client.chat.completions.create(
         model=OPENAI_MODEL,
         messages=messages,
