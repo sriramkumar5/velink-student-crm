@@ -110,7 +110,7 @@ async def generate_rag_answer(
         }
         last_err = ""
         async with httpx.AsyncClient(timeout=15.0) as client:
-            for model_name in [GEMINI_MODEL, "gemini-2.5-flash-lite", "gemini-3.8-flash"]:
+            for model_name in [GEMINI_MODEL, "gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"]:
                 url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
                 try:
                     resp = await client.post(url, json=payload)
