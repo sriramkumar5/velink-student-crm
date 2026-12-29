@@ -65,12 +65,29 @@ app.add_middleware(
 
 
 @app.on_event("startup")
-def on_startup():
+async def on_startup():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         seed_database(db)
         seed_default_faqs(db)
+        from .ai.models import KnowledgeFAQ
+        from .ai.vector_store import _collection, upsert_chunks
+        from .ai.rag_service import generate_embeddings
+        if _collection.count() == 0:
+            faqs = db.query(KnowledgeFAQ).all()
+            if faqs:
+                texts = [f"FAQ Question: {f.question}\nAnswer: {f.answer}" for f in faqs]
+                try:
+                    embs = await generate_embeddings(texts)
+                    upsert_chunks(
+                        ids=[f"faq_{f.id}_0" for f in faqs],
+                        embeddings=embs,
+                        documents=texts,
+                        metadatas=[{"source_key": f"faq_{f.id}", "document_name": f"FAQ: {f.category}", "category": f.category, "page": 1} for f in faqs],
+                    )
+                except Exception:
+                    pass
     finally:
         db.close()
 
