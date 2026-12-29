@@ -128,3 +128,46 @@ def seed_database(db: Session):
     ])
 
     db.commit()
+
+
+def seed_default_faqs(db: Session):
+    from .ai.models import KnowledgeFAQ
+    if db.query(KnowledgeFAQ).count() > 0:
+        return
+    admin = db.query(User).filter(User.role == "admin").first()
+    if not admin:
+        return
+    faqs = [
+        KnowledgeFAQ(
+            question="What courses are available at Velink?",
+            answer="Velink offers Full Stack Development (6 months), Python Full Stack (5 months), Java Full Stack (6 months), Data Science & AI (6 months), UI/UX & Product Design (4 months), and Cloud & DevOps Engineering (5 months).",
+            category="Courses",
+            created_by_id=admin.id,
+        ),
+        KnowledgeFAQ(
+            question="What are the course fees?",
+            answer="Course fees: UI/UX & Product Design Rs.35,000, Python Full Stack Rs.42,000, Full Stack Development Rs.45,000, Java Full Stack Rs.46,000, Cloud & DevOps Rs.48,000, and Data Science & AI Rs.55,000. Installment options are available.",
+            category="Fees",
+            created_by_id=admin.id,
+        ),
+        KnowledgeFAQ(
+            question="What is the admission and registration process?",
+            answer="Step 1: Submit an enquiry via Phone, Website, or Walk-in. Step 2: Attend a free counselling session to pick your course and batch. Step 3: Pay the initial admission installment to receive your unique Velink Student ID (e.g., VLK-2026-0001).",
+            category="Admissions",
+            created_by_id=admin.id,
+        ),
+        KnowledgeFAQ(
+            question="What are the available batch schedules and timings?",
+            answer="We offer Morning Batch (9:30 AM - 12:30 PM, Mon-Fri), Evening Batch (6:00 PM - 8:30 PM, Mon-Fri), and Weekend Batch (10:00 AM - 1:00 PM, Sat-Sun).",
+            category="Schedules",
+            created_by_id=admin.id,
+        ),
+        KnowledgeFAQ(
+            question="Which course do you recommend for AI or web development?",
+            answer="For AI and Machine Learning careers, we recommend Data Science & AI (Rs.55,000). For rapid web and AI-app development, choose Python Full Stack (Rs.42,000) or Full Stack Development (Rs.45,000).",
+            category="Recommendations",
+            created_by_id=admin.id,
+        ),
+    ]
+    db.add_all(faqs)
+    db.commit()

@@ -36,7 +36,7 @@ from .schemas import (
     FeedbackResolve,
 )
 from .auth import verify_password, create_access_token, get_current_user, require_roles
-from .seed import seed_database
+from .seed import seed_database, seed_default_faqs
 from .ai import models as ai_models  # noqa: F401 - register AI tables on Base
 from .ai.routes import router as ai_router
 from .admin_routes import router as admin_router
@@ -70,6 +70,7 @@ def on_startup():
     db = SessionLocal()
     try:
         seed_database(db)
+        seed_default_faqs(db)
     finally:
         db.close()
 
